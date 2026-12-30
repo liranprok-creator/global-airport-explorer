@@ -1,0 +1,258 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Airport Explorer</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#07111f;
+  color:white;
+}
+header {
+  padding:22px;
+  background:#101e30;
+  border-bottom:1px solid #263b52;
+}
+header h1 { margin:0 0 8px; font-size:25px; }
+header p { margin:0; color:#9aadc3; }
+.layout {
+  display:grid;
+  grid-template-columns:330px 1fr;
+  height:calc(100vh - 90px);
+}
+.sidebar {
+  padding:20px;
+  overflow-y:auto;
+  background:#101e30;
+}
+input {
+  width:100%;
+  padding:13px;
+  border-radius:8px;
+  border:1px solid #39516b;
+  background:#1a2b40;
+  color:white;
+  font-size:15px;
+}
+.airport {
+  padding:14px;
+  margin-top:12px;
+  background:#1b3048;
+  border-radius:9px;
+  cursor:pointer;
+  border:1px solid transparent;
+}
+.airport:hover { border-color:#38a5ff; }
+.airport strong { font-size:16px; }
+.airport small { display:block; color:#a6bad0; margin-top:5px; }
+#map { height:100%; min-height:400px; }
+.details {
+  margin-top:20px;
+  padding:15px;
+  background:#1b3048;
+  border-radius:10px;
+  line-height:1.7;
+}
+.details h2 { margin-top:0; }
+.tag {
+  display:inline-block;
+  padding:5px 9px;
+  background:#174b70;
+  border-radius:5px;
+  margin:3px;
+}
+@media(max-width:700px) {
+  .layout { display:flex; flex-direction:column; height:auto; }
+  .sidebar { order:2; }
+  #map { height:55vh; min-height:350px; order:1; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>✈ Global Airport Explorer</h1>
+<p>Explore airports around the world</p>
+</header>
+
+<div class="layout">
+<aside class="sidebar">
+
+<h2>Airport Search</h2>
+<input id="search" placeholder="Search airport or country...">
+
+<div id="airportList"></div>
+
+<div class="details" id="details">
+<h2>Welcome!</h2>
+Select an airport on the map or from the list to explore it.
+</div>
+
+</aside>
+
+<div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+const airports = [
+{
+name:"London Heathrow",
+code:"LHR",
+country:"United Kingdom",
+lat:51.47,
+lon:-0.454,
+runways:"09L/27R, 09R/27L",
+elevation:"83 ft",
+description:"One of the world's major international airports."
+},
+{
+name:"John F. Kennedy International",
+code:"JFK",
+country:"United States",
+lat:40.641,
+lon:-73.778,
+runways:"04L/22R, 04R/22L, 13L/31R, 13R/31L",
+elevation:"13 ft",
+description:"Major international airport serving New York City."
+},
+{
+name:"Dubai International",
+code:"DXB",
+country:"United Arab Emirates",
+lat:25.253,
+lon:55.365,
+runways:"12L/30R, 12R/30L",
+elevation:"62 ft",
+description:"A major international aviation hub."
+},
+{
+name:"Ben Gurion Airport",
+code:"TLV",
+country:"Israel",
+lat:32.011,
+lon:34.886,
+runways:"08/26, 12/30, 03/21",
+elevation:"135 ft",
+description:"Israel's main international airport."
+},
+{
+name:"Tokyo Haneda",
+code:"HND",
+country:"Japan",
+lat:35.549,
+lon:139.779,
+runways:"16L/34R, 16R/34L, 04/22, 05/23",
+elevation:"21 ft",
+description:"Major airport serving Tokyo."
+},
+{
+name:"Los Angeles International",
+code:"LAX",
+country:"United States",
+lat:33.942,
+lon:-118.408,
+runways:"06L/24R, 06R/24L, 07L/25R, 07R/25L",
+elevation:"125 ft",
+description:"One of the busiest airports in the United States."
+},
+{
+name:"Singapore Changi",
+code:"SIN",
+country:"Singapore",
+lat:1.364,
+lon:103.991,
+runways:"02L/20R, 02C/20C",
+elevation:"22 ft",
+description:"International airport and major Asian aviation hub."
+},
+{
+name:"Paris Charles de Gaulle",
+code:"CDG",
+country:"France",
+lat:49.009,
+lon:2.547,
+runways:"08L/26R, 08R/26L",
+elevation:"392 ft",
+description:"Main international airport serving Paris."
+}
+];
+
+const map = L.map('map').setView([25,10],2);
+
+const satellite = L.tileLayer(
+'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+{ attribution:'Tiles © Esri', maxZoom:18 }
+).addTo(map);
+
+L.control.layers({
+"Satellite":satellite,
+"Street Map":L.tileLayer(
+'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+{attribution:'© OpenStreetMap'}
+)
+}).addTo(map);
+
+const markers = [];
+
+function showAirport(a) {
+map.flyTo([a.lat,a.lon],11,{duration:1.5});
+
+document.getElementById('details').innerHTML=`
+<h2>${a.name}</h2>
+<span class="tag">${a.code}</span>
+<span class="tag">${a.country}</span>
+<p>${a.description}</p>
+<hr>
+<strong>Runways</strong>
+<p>${a.runways}</p>
+<strong>Elevation</strong>
+<p>${a.elevation}</p>
+<strong>Coordinates</strong>
+<p>${a.lat}, ${a.lon}</p>
+`;
+
+}
+
+function renderAirports(query="") {
+const list=document.getElementById('airportList');
+list.innerHTML="";
+
+airports.filter(a=>
+(a.name+" "+a.code+" "+a.country)
+.toLowerCase().includes(query.toLowerCase())
+).forEach(a=>{
+const item=document.createElement('div');
+item.className="airport";
+item.innerHTML=`<strong>${a.name}</strong>
+<small>${a.code} · ${a.country}</small>`;
+item.onclick=()=>showAirport(a);
+list.appendChild(item);
+});
+}
+
+airports.forEach(a=>{
+const marker=L.marker([a.lat,a.lon]).addTo(map);
+marker.bindTooltip(a.code);
+marker.on('click',()=>showAirport(a));
+markers.push(marker);
+});
+
+document.getElementById('search').addEventListener('input',e=>{
+renderAirports(e.target.value);
+});
+
+renderAirports();
+</script>
+
+</body>
+</html>
