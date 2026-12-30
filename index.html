@@ -1,292 +1,95 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Global Airport Explorer</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
-<style>
-* { box-sizing:border-box; }
-body {
-  margin:0;
-  font-family:Arial,sans-serif;
-  background:#07111f;
-  color:white;
-}
-header {
-  padding:22px;
-  background:#101e30;
-  border-bottom:1px solid #263b52;
-}
-header h1 { margin:0 0 8px; font-size:25px; }
-header p { margin:0; color:#9aadc3; }
-.layout {
-  display:grid;
-  grid-template-columns:330px 1fr;
-  height:calc(100vh - 90px);
-}
-.sidebar {
-  padding:20px;
-  overflow-y:auto;
-  background:#101e30;
-}
-input {
-  width:100%;
-  padding:13px;
-  border-radius:8px;
-  border:1px solid #39516b;
-  background:#1a2b40;
-  color:white;
-  font-size:15px;
-}
-.airport {
-  padding:14px;
-  margin-top:12px;
-  background:#1b3048;
-  border-radius:9px;
-  cursor:pointer;
-  border:1px solid transparent;
-}
-.airport:hover { border-color:#38a5ff; }
-.airport strong { font-size:16px; }
-.airport small { display:block; color:#a6bad0; margin-top:5px; }
-#map { height:100%; min-height:400px; }
-.details {
-  margin-top:20px;
-  padding:15px;
-  background:#1b3048;
-  border-radius:10px;
-  line-height:1.7;
-}
-.details h2 { margin-top:0; }
-.tag {
-  display:inline-block;
-  padding:5px 9px;
-  background:#174b70;
-  border-radius:5px;
-  margin:3px;
-}
-@media(max-width:700px) {
-  .layout { display:flex; flex-direction:column; height:auto; }
-  .sidebar { order:2; }
-  #map { height:55vh; min-height:350px; order:1; }
-}
-</style>
-</head>
-
-<body>
-
-<header>
-<h1>✈ Global Airport Explorer</h1>
-<p>Explore airports around the world</p>
-</header>
-
-<div class="layout">
-<aside class="sidebar">
-
-<h2>Airport Search</h2>
-<input id="search" placeholder="Search airport or country...">
-
-<div id="airportList"></div>
-
-<div class="details" id="details">
-<h2>Welcome!</h2>
-Select an airport on the map or from the list to explore it.
-</div>
-
-</aside>
-
-<div id="map"></div>
-</div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<script>
-const airports = [
-{
-name:"London Heathrow",
-code:"LHR",
-country:"United Kingdom",
-lat:51.47,
-lon:-0.454,
-runways:"09L/27R, 09R/27L",
-elevation:"83 ft",
-description:"One of the world's major international airports."
-},
-{
-name:"John F. Kennedy International",
-code:"JFK",
-country:"United States",
-lat:40.641,
-lon:-73.778,
-runways:"04L/22R, 04R/22L, 13L/31R, 13R/31L",
-elevation:"13 ft",
-description:"Major international airport serving New York City."
-},
-{
-name:"Dubai International",
-code:"DXB",
-country:"United Arab Emirates",
-lat:25.253,
-lon:55.365,
-runways:"12L/30R, 12R/30L",
-elevation:"62 ft",
-description:"A major international aviation hub."
-},
-{
-name:"Ben Gurion Airport",
-code:"TLV",
-country:"Israel",
-lat:32.011,
-lon:34.886,
-runways:"08/26, 12/30, 03/21",
-elevation:"135 ft",
-description:"Israel's main international airport."
-},
-{
-name:"Tokyo Haneda",
-code:"HND",
-country:"Japan",
-lat:35.549,
-lon:139.779,
-runways:"16L/34R, 16R/34L, 04/22, 05/23",
-elevation:"21 ft",
-description:"Major airport serving Tokyo."
-},
-{
-name:"Los Angeles International",
-code:"LAX",
-country:"United States",
-lat:33.942,
-lon:-118.408,
-runways:"06L/24R, 06R/24L, 07L/25R, 07R/25L",
-elevation:"125 ft",
-description:"One of the busiest airports in the United States."
-},
-{
-name:"Singapore Changi",
-code:"SIN",
-country:"Singapore",
-lat:1.364,
-lon:103.991,
-runways:"02L/20R, 02C/20C",
-elevation:"22 ft",
-description:"International airport and major Asian aviation hub."
-},
-{
-name:"Paris Charles de Gaulle",
-code:"CDG",
-country:"France",
-lat:49.009,
-lon:2.547,
-runways:"08L/26R, 08R/26L",
-elevation:"392 ft",
-description:"Main international airport serving Paris."
-}
-];
-
-const map = L.map('map').setView([25,10],2);
-
-const satellite = L.tileLayer(
-'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-{ attribution:'Tiles © Esri', maxZoom:18 }
-).addTo(map);
-
-L.control.layers({
-"Satellite":satellite,
-"Street Map":L.tileLayer(
-'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-{attribution:'© OpenStreetMap'}
-)
-}).addTo(map);
-
-const markers = [];
-
-function showAirport(a) {
-map.flyTo([a.lat,a.lon],11,{duration:1.5});
-
-document.getElementById('details').innerHTML=`
-<h2>${a.name}</h2>
-<span class="tag">${a.code}</span>
-<span class="tag">${a.country}</span>
-<p>${a.description}</p>
-<hr>
-<strong>Runways</strong>
-<p>${a.runways}</p>
-<strong>Elevation</strong>
-<p>${a.elevation}</p>
-<strong>Coordinates</strong>
-<p>${a.lat}, ${a.lon}</p>
-`;
-
-}
-
-function renderAirports(query="") {
-const list=document.getElementById('airportList');
-list.innerHTML="";
-
-airports.filter(a=>
-(a.name+" "+a.code+" "+a.country)
-.toLowerCase().includes(query.toLowerCase())
-).forEach(a=>{
-const item=document.createElement('div');
-item.className="airport";
-item.innerHTML=`<strong>${a.name}</strong>
-<small>${a.code} · ${a.country}</small>`;
-item.onclick=()=>showAirport(a);
-list.appendChild(item);
-});
-}
-
-airports.forEach(a=>{
-const marker=L.marker([a.lat,a.lon]).addTo(map);
-marker.bindTooltip(a.code);
-marker.on('click',()=>showAirport(a));
-markers.push(marker);
-});
-
-document.getElementById('search').addEventListener('input',e=>{
-renderAirports(e.target.value);
-});
-
-renderAirports();
-</script>
-
-</body>
-</html>
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Global Airport Explorer</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global Airport Explorer — World Simulation</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#071321;color:#eaf5ff;font:14px Arial}header{padding:16px 20px;background:#091a2b;border-bottom:1px solid #23435e;display:flex;justify-content:space-between}.brand{font-size:20px;font-weight:bold}.brand span{color:#38c8ee}nav{padding:10px;background:#0a1b2c;display:flex;gap:8px;flex-wrap:wrap}button{background:#15344e;color:white;border:1px solid #2b5878;border-radius:7px;padding:10px 13px;cursor:pointer;font-weight:bold}button.primary{background:#087da2}select{width:100%;padding:10px;background:#071827;color:white;border:1px solid #31536d;border-radius:7px}.layout{display:grid;grid-template-columns:290px 1fr;min-height:calc(100vh - 100px)}aside{padding:15px;background:#0d2033;border-right:1px solid #23435e}h2{font-size:14px;color:#a9c6dc;text-transform:uppercase}label{display:block;color:#91a9bd;margin:12px 0 5px;font-size:12px}.wide{width:100%;margin-top:12px}main{min-width:0}#map{height:62vh;min-height:400px}.bar,.bottom{padding:12px;background:#091a2b;border-bottom:1px solid #23435e}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.stat{background:#102941;border:1px solid #23435e;padding:10px;border-radius:7px}.stat b{display:block;color:#38c8ee;font-size:20px}.stat small,.hint{color:#91a9bd}.hint{font-size:11px;line-height:1.5;margin-top:12px}.tablewrap{overflow:auto;max-height:190px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;padding:9px;border-bottom:1px solid #23435e;white-space:nowrap}th{color:#91b7ce}.status{color:#46d6a0}@media(max-width:760px){.layout{grid-template-columns:1fr}aside{border-right:0}#map{height:50vh}.stats{grid-template-columns:repeat(2,1fr)}}
-</style></head><body>
-<header><div><div class="brand">✈ GLOBAL <span>AIRPORT EXPLORER</span></div><small style="color:#91a9bd">WORLD FLIGHT SIMULATION • EDUCATIONAL SANDBOX</small></div><b style="color:#46d6a0">● SIMULATION ONLINE</b></header>
-<nav><button onclick="showMap()">World Map</button><button onclick="showATC()">ATC Tower</button><button onclick="showCreate()">Create Flight</button></nav>
-<div class="layout"><aside><section id="create"><h2>Create a flight</h2>
-<label>Airline</label><select id="airline"><option>EL AL</option><option>Lufthansa</option><option>British Airways</option><option>Emirates</option><option>Air France</option><option>Qatar Airways</option><option>Turkish Airlines</option></select>
-<label>Aircraft</label><select id="aircraft"><option>Airbus A320</option><option>Airbus A321</option><option>Airbus A350</option><option>Boeing 737-800</option><option>Boeing 787-9</option><option>Boeing 777-300ER</option></select>
-<label>Departure airport</label><select id="origin"></select><label>Destination airport</label><select id="destination"></select>
-<label>Simulated weather</label><select id="weather"><option>Clear skies</option><option>Cloudy</option><option>Rain</option><option>Strong westerly wind</option><option>Strong easterly wind</option></select>
-<button class="primary wide" onclick="createFlight()">＋ Create & start flight</button>
-<p class="hint">All flights, weather and routes are fictional simulation data. Not for real-world navigation or air traffic control.</p></section>
-<section id="atc" style="display:none"><h2>ATC Tower — Simulation</h2><p class="hint">Monitor simulated traffic and flight progress. ATC controls are for the game only.</p><button class="wide" onclick="togglePause()" id="pause">Ⅱ Pause simulation</button><button class="wide" onclick="changeSpeed()" id="speed">Simulation speed: 1×</button></section>
-<hr style="border-color:#23435e;margin:18px 0"><h2>Simulation controls</h2><button class="wide" onclick="demo()">＋ Add demo traffic</button><button class="wide" onclick="clearFlights()">Clear all flights</button><p id="message" class="hint">Ready. Create a flight to begin.</p></aside>
-<main><div class="bar"><b id="title">WORLD FLIGHT MAP</b> <span style="float:right;color:#91a9bd">SIMULATED TRAFFIC ONLY</span></div><div id="map"></div><div class="bottom"><div class="stats"><div class="stat"><b id="total">0</b><small>Total flights</small></div><div class="stat"><b id="airborne">0</b><small>Airborne</small></div><div class="stat"><b id="arrived">0</b><small>Arrived</small></div><div class="stat"><b id="weatherStat">Clear</b><small>Weather preset</small></div></div><div class="tablewrap"><table><thead><tr><th>Flight</th><th>Airline</th><th>Aircraft</th><th>Route</th><th>Status</th><th>Progress</th></tr></thead><tbody id="rows"><tr><td colspan="6">No flights yet.</td></tr></tbody></table></div></div></main></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
-const airports=[["LLBG","Ben Gurion",32.0114,34.8867],["EDDF","Frankfurt",50.0379,8.5622],["EGLL","London Heathrow",51.47,-.4543],["LFPG","Paris CDG",49.0097,2.5479],["OMDB","Dubai",25.2532,55.3657],["KJFK","New York JFK",40.6413,-73.7781],["RJTT","Tokyo Haneda",35.5494,139.7798],["WSSS","Singapore Changi",1.3644,103.9915],["LEMD","Madrid",40.4983,-3.5676],["LIRF","Rome Fiumicino",41.8003,12.2389],["EHAM","Amsterdam",52.3105,4.7683],["LTBA","Istanbul",40.9769,28.8146],["CYYZ","Toronto Pearson",43.6777,-79.6248],["KLAX","Los Angeles",33.9416,-118.4085]];
-const map=L.map("map",{worldCopyJump:true}).setView([28,20],2);L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{attribution:"Tiles © Esri"}).addTo(map);L.control.scale({imperial:false}).addTo(map);
-const airportLayer=L.layerGroup().addTo(map),flightLayer=L.layerGroup().addTo(map);airports.forEach(a=>L.circleMarker([a[2],a[3]],{radius:5,color:"#45d7f4",fillColor:"#087da2",fillOpacity:1}).bindPopup("<b>"+a[1]+"</b><br>"+a[0]).addTo(airportLayer));
-["origin","destination"].forEach(id=>{airports.forEach(a=>document.getElementById(id).add(new Option(a[1]+" ("+a[0]+")",a[0])))});origin.value="EDDF";destination.value="LLBG";
-let flights=[],paused=false,speed=1,last=Date.now();
-function ap(code){return airports.find(a=>a[0]===code)}function lerp(a,b,t){return [a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t]}
-function addFlight(from,to,airline,aircraft,weather){let a=ap(from),b=ap(to),f={id:airline.slice(0,3).toUpperCase()+Math.floor(100+Math.random()*899),airline,aircraft,from,to,weather,p:0,a,b};let mid=[(a[2]+b[2])/2+4,(a[3]+b[3])/2];f.route=[[a[2],a[3]],mid,[b[2],b[3]]];f.line=L.polyline(f.route,{color:"#39c9ee",weight:2,dashArray:"7 7"}).addTo(flightLayer);f.marker=L.marker(f.route[0],{icon:L.divIcon({className:"",html:"<span style='font-size:23px;color:white;text-shadow:0 0 8px #00cfff'>✈</span>",iconSize:[25,25]})}).addTo(flightLayer);flights.push(f);render();map.fitBounds(L.latLngBounds(f.route).pad(.3))}
-function createFlight(){if(origin.value===destination.value){message.textContent="Choose two different airports.";return}let w=weather.value;weatherStat.textContent=w.split(" ")[0];addFlight(origin.value,destination.value,airline.value,aircraft.value,w);message.textContent="Flight created and simulation started."}
-function demo(){let p=[["EGLL","OMDB"],["LFPG","LLBG"],["EHAM","KJFK"],["OMDB","WSSS"]][Math.floor(Math.random()*4)];addFlight(p[0],p[1],"Demo Airways","Boeing 787-9","Cloudy");message.textContent="Demo traffic added."}
-function clearFlights(){flights.forEach(f=>{flightLayer.removeLayer(f.marker);flightLayer.removeLayer(f.line)});flights=[];render();message.textContent="All simulated flights cleared."}
-function render(){total.textContent=flights.length;airborne.textContent=flights.filter(f=>f.p<1).length;arrived.textContent=flights.filter(f=>f.p>=1).length;rows.innerHTML=flights.length?flights.map(f=>`<tr><td><b>${f.id}</b></td><td>${f.airline}</td><td>${f.aircraft}</td><td>${f.from} → ${f.to}</td><td class="status">${f.p>=1?"Landed":"En route"}</td><td>${Math.round(f.p*100)}%</td></tr>`).join(""):'<tr><td colspan="6">No flights yet — create one to start.</td></tr>'}
-function togglePause(){paused=!paused;pause.textContent=paused?"▶ Resume simulation":"Ⅱ Pause simulation"}function changeSpeed(){speed=speed===1?2:speed===2?4:1;document.getElementById("speed").textContent="Simulation speed: "+speed+"×"}
-function showMap(){create.style.display="block";atc.style.display="none";title.textContent="WORLD FLIGHT MAP";message.textContent="World map selected."}function showATC(){create.style.display="none";atc.style.display="block";title.textContent="ATC TOWER — SIMULATED TRAFFIC";message.textContent="ATC simulation panel selected."}function showCreate(){create.style.display="block";atc.style.display="none";title.textContent="FLIGHT CREATION"}
-function tick(){let now=Date.now(),dt=Math.min((now-last)/1000,1);last=now;if(!paused){flights.forEach(f=>{if(f.p<1){f.p=Math.min(1,f.p+dt*speed/150);let pos=f.p<.5?lerp(f.a,f.route[1],f.p*2):[f.route[1][0]+(f.b[2]-f.route[1][0])*(f.p-.5)*2,f.route[1][1]+(f.b[3]-f.route[1][1])*(f.p-.5)*2];f.marker.setLatLng(pos)}});render()}requestAnimationFrame(tick)}render();tick();
+:root{--bg:#07111e;--panel:#0c1b2b;--panel2:#10263a;--line:#244158;--text:#eaf4fc;--muted:#91a9bd;--cyan:#35c8ec;--green:#50d6a0;--amber:#ffc66e;--red:#ff7b7b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px Inter,Segoe UI,Arial,sans-serif}button,select,input{font:inherit}header{height:68px;background:#081827;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 18px;gap:12px}.brand{font-weight:900;font-size:19px;letter-spacing:.6px}.brand span{color:var(--cyan)}.subtitle{font-size:9px;letter-spacing:1.6px;color:var(--muted);margin-top:4px}.live{color:var(--green);font-size:10px;letter-spacing:1px}
+nav{display:flex;gap:6px;align-items:center;padding:8px 14px;background:#091a29;border-bottom:1px solid var(--line);flex-wrap:wrap}button{cursor:pointer;border:1px solid #31516a;background:#142d42;color:var(--text);padding:8px 11px;border-radius:6px;font-weight:650}button:hover{border-color:var(--cyan)}button.active,.primary{background:#087fa2;border-color:#22bde3}.workspace{display:grid;grid-template-columns:330px minmax(0,1fr);min-height:calc(100vh - 112px)}aside{background:var(--panel);border-right:1px solid var(--line);padding:13px;overflow:auto;max-height:calc(100vh - 112px)}main{min-width:0;display:flex;flex-direction:column}.section{border-bottom:1px solid var(--line);padding:5px 0 14px;margin-bottom:12px}.section:last-child{border:0}h2{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#a9c6d9;margin:7px 0 11px}.field{margin:9px 0}.field label{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}select,input{width:100%;background:#071624;color:var(--text);border:1px solid #31516b;border-radius:6px;padding:9px;outline:none}select:focus,input:focus{border-color:var(--cyan)}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.full{width:100%;margin-top:8px}.small{font-size:10px;color:var(--muted);line-height:1.5}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;background:#0a1b2a;border-bottom:1px solid var(--line)}.toolbar strong{font-size:11px;letter-spacing:1px}.layers{display:flex;gap:5px;flex-wrap:wrap}.layers button{font-size:10px;padding:6px 8px}.layers button.active{color:var(--cyan);border-color:var(--cyan)}#map{height:clamp(390px,59vh,720px);background:#10283a}.lower{padding:11px;background:#081827;border-top:1px solid var(--line)}.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.metric{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:9px}.metric b{display:block;color:var(--cyan);font-size:18px}.metric span{font-size:9px;color:var(--muted)}.tablewrap{overflow:auto;max-height:205px;margin-top:10px}table{border-collapse:collapse;width:100%;font-size:10px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}th{position:sticky;top:0;background:#10263a;color:#a9c6d9}tbody tr{cursor:pointer}tbody tr:hover{background:#14324a}.status{color:var(--green)}.badge{display:inline-block;padding:3px 6px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:9px}.panelview{display:none;padding:16px;overflow:auto}.panelview.show{display:block}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}.card h3{font-size:12px;margin:0 0 9px;color:#cce5f5}.card p{font-size:11px;color:var(--muted);line-height:1.5}.airport-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.airport-item{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:10px;cursor:pointer}.airport-item:hover{border-color:var(--cyan)}.airport-item b{display:block}.airport-item small{color:var(--muted)}.hidden{display:none!important}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#10263a;color:#eaf4fc}.leaflet-popup-content{font-size:11px}.planeIcon{font-size:21px;color:white;text-shadow:0 0 8px #00cfff}.toast{color:var(--amber);font-size:10px;min-height:15px;margin-top:8px}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}aside{max-height:none;border-right:0;border-bottom:1px solid var(--line)}#map{height:52vh}.metrics{grid-template-columns:repeat(2,1fr)}header{padding:0 10px}.live{display:none}}
+</style></head>
+<body>
+<header><div><div class="brand">✈ GLOBAL <span>AIRPORT EXPLORER</span></div><div class="subtitle">GLOBAL AIRPORT DATABASE · FLIGHT SIMULATION · ATC SANDBOX</div></div><div class="live">● SIMULATION ONLINE</div></header>
+<nav>
+<button class="active" data-page="mapPage">World map</button><button data-page="flightPage">Flight planner</button><button data-page="atcPage">ATC tower</button><button data-page="airportPage">Airport explorer</button><button data-page="weatherPage">Weather center</button>
+</nav>
+<div class="workspace">
+<aside id="sidebar">
+<div class="section" id="planner">
+<h2>Flight planner</h2>
+<div class="field"><label>Airline</label><select id="airline"></select></div>
+<div class="field"><label>Aircraft (filtered by airline)</label><select id="aircraft"></select></div>
+<div class="grid2"><div class="field"><label>Departure</label><select id="origin"></select></div><div class="field"><label>Destination</label><select id="destination"></select></div></div>
+<div class="field"><label>Destination weather preset</label><select id="weather"><option>Clear</option><option>Scattered clouds</option><option>Overcast</option><option>Rain showers</option><option>Strong westerly wind</option><option>Strong easterly wind</option></select></div>
+<div class="field"><label>Simulation duration</label><select id="duration"><option value="120">2 minutes (demo)</option><option value="300" selected>5 minutes</option><option value="600">10 minutes</option></select></div>
+<button class="primary full" id="createFlight">＋ Create simulated flight</button>
+<p class="small" id="fleetNote">Aircraft options are restricted to the selected airline's configured list.</p>
+<div class="toast" id="toast"></div>
+</div>
+<div class="section"><h2>Simulation controls</h2><div class="grid2"><button id="pause">Ⅱ Pause</button><button id="speed">Speed 1×</button></div><button class="full" id="demo">＋ Add sample traffic</button><button class="full" id="clear">Clear all flights</button></div>
+<div class="section"><h2>Map display</h2><div class="layers"><button class="active" data-layer="street">Street</button><button data-layer="dark">Night</button><button data-layer="sat">Satellite</button><button data-layer="terrain">Terrain</button></div><p class="small">Map tiles load from online map providers. An internet connection is required.</p></div>
+<div class="section"><h2>Quick airport search</h2><div class="field"><input id="airportSearch" placeholder="Search airport, city or ICAO..."></div><button class="full" id="searchAirport">Find airport</button></div>
+<p class="small">All flights, weather and ATC events in this project are fictional training/sandbox simulations. Not for real-world navigation, dispatch or air traffic control.</p>
+</aside>
+<main>
+<div id="mapPage" class="page">
+<div class="toolbar"><strong id="mapTitle">WORLD AIRPORT & SIMULATED TRAFFIC</strong><span class="badge">FICTIONAL FLIGHTS · NOT LIVE AIRCRAFT</span></div>
+<div id="map"></div>
+<div class="lower"><div class="metrics"><div class="metric"><b id="mFlights">0</b><span>Flights created</span></div><div class="metric"><b id="mAirborne">0</b><span>Airborne</span></div><div class="metric"><b id="mArrived">0</b><span>Arrived</span></div><div class="metric"><b id="mAirports">0</b><span>Airports loaded</span></div><div class="metric"><b id="mWind">—</b><span>Wind preset</span></div></div>
+<div class="tablewrap"><table><thead><tr><th>Callsign</th><th>Airline</th><th>Aircraft</th><th>Route</th><th>Phase</th><th>Progress</th></tr></thead><tbody id="flightRows"><tr><td colspan="6">No simulated flights yet.</td></tr></tbody></table></div></div>
+</div>
+<div id="flightPage" class="page panelview"><h2>Flight planning & dispatch</h2><div class="cards"><div class="card"><h3>1 · Select airline and aircraft</h3><p>Aircraft selection is filtered by the chosen carrier's configured fleet. Fleet lists are reference data and need periodic verification.</p></div><div class="card"><h3>2 · Choose airports</h3><p>Choose from the included international airport catalogue. The map zooms to the route when a flight is created.</p></div><div class="card"><h3>3 · Set simulated conditions</h3><p>Choose a fictional weather preset and start a generated flight animation.</p></div></div><p class="small">Flight paths are illustrative great-circle-style polylines with a simple visual waypoint. They are not actual airways, SIDs, STARs or instrument procedures.</p></div>
+<div id="atcPage" class="page panelview"><h2>ATC tower · simulated traffic</h2><div class="cards"><div class="card"><h3>Traffic overview</h3><p id="atcSummary">No active simulated traffic.</p></div><div class="card"><h3>Departure / arrival queue</h3><p id="atcQueue">No flights in queue.</p></div><div class="card"><h3>Sandbox controls</h3><p>Pause, resume and change simulation speed using the left panel. Select a row in the traffic table to focus that flight.</p></div></div><p class="small">This is a fictional ATC-themed interface only. It does not issue real clearances or model real separation standards.</p></div>
+<div id="airportPage" class="page panelview"><h2>Airport explorer</h2><div class="field"><input id="airportSearch2" placeholder="Search by airport name, city or ICAO"></div><div class="airport-list" id="airportList"></div></div>
+<div id="weatherPage" class="page panelview"><h2>Weather center · simulation presets</h2><div class="cards" id="weatherCards"></div><p class="small">Weather presets are fictional visual settings and do not represent observed or forecast conditions.</p></div>
+</main></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const FLEETS={
+"EL AL":["Boeing 737-800","Boeing 737-900ER","Boeing 787-8","Boeing 787-9","Boeing 777-200ER"],
+"Lufthansa":["Airbus A319","Airbus A320","Airbus A320neo","Airbus A321","Airbus A321neo","Airbus A330-300","Airbus A340-300","Airbus A350-900","Airbus A380-800","Boeing 747-8","Boeing 787-9"],
+"Emirates":["Airbus A380-800","Airbus A350-900","Boeing 777-300ER","Boeing 777-200LR"],
+"British Airways":["Airbus A319","Airbus A320","Airbus A321neo","Airbus A350-1000","Airbus A380-800","Boeing 777-200ER","Boeing 777-300ER","Boeing 787-9","Boeing 787-10"],
+"Air France":["Airbus A220-300","Airbus A320","Airbus A321","Airbus A350-900","Boeing 777-300ER","Boeing 787-9"],
+"Qatar Airways":["Airbus A320","Airbus A330-300","Airbus A350-900","Airbus A350-1000","Airbus A380-800","Boeing 777-300ER","Boeing 787-8","Boeing 787-9"],
+"Turkish Airlines":["Airbus A321neo","Airbus A330-300","Airbus A350-900","Boeing 737-800","Boeing 737-900ER","Boeing 777-300ER","Boeing 787-9"],
+"KLM":["Airbus A321neo","Boeing 737-800","Boeing 737-900","Boeing 777-200ER","Boeing 777-300ER","Boeing 787-9","Boeing 787-10"],
+"United Airlines":["Airbus A319","Airbus A320","Boeing 737-800","Boeing 737-900ER","Boeing 757-200","Boeing 767-300ER","Boeing 777-200ER","Boeing 777-300ER","Boeing 787-9"],
+"Delta Air Lines":["Airbus A220-300","Airbus A320","Airbus A321neo","Airbus A330-300","Airbus A350-900","Boeing 737-900ER","Boeing 757-200","Boeing 767-300ER"],
+"American Airlines":["Airbus A319","Airbus A320","Airbus A321neo","Boeing 737-800","Boeing 777-300ER","Boeing 787-9"],
+"Singapore Airlines":["Airbus A350-900","Airbus A380-800","Boeing 737-800","Boeing 737-8","Boeing 777-300ER","Boeing 787-10"],
+"Qantas":["Airbus A330-300","Airbus A380-800","Boeing 737-800","Boeing 787-9"],
+"Etihad Airways":["Airbus A320","Airbus A350-1000","Airbus A380-800","Boeing 787-9","Boeing 787-10"],
+"Air Canada":["Airbus A220-300","Airbus A320","Airbus A321","Airbus A330-300","Boeing 737 MAX 8","Boeing 777-300ER","Boeing 787-9"]
+};
+const A=[
+["LLBG","Ben Gurion","Tel Aviv",32.0114,34.8867],["EDDF","Frankfurt","Frankfurt",50.0379,8.5622],["EGLL","London Heathrow","London",51.47,-.4543],["LFPG","Paris Charles de Gaulle","Paris",49.0097,2.5479],["OMDB","Dubai International","Dubai",25.2532,55.3657],["KJFK","New York JFK","New York",40.6413,-73.7781],["KLAX","Los Angeles","Los Angeles",33.9416,-118.4085],["RJTT","Tokyo Haneda","Tokyo",35.5494,139.7798],["WSSS","Singapore Changi","Singapore",1.3644,103.9915],["EHAM","Amsterdam Schiphol","Amsterdam",52.3105,4.7683],["LIRF","Rome Fiumicino","Rome",41.8003,12.2389],["LEMD","Madrid Barajas","Madrid",40.4983,-3.5676],["LTBA","Istanbul","Istanbul",40.9769,28.8146],["CYYZ","Toronto Pearson","Toronto",43.6777,-79.6248],["KATL","Atlanta","Atlanta",33.6407,-84.4277],["KSFO","San Francisco","San Francisco",37.6213,-122.379],["KORD","Chicago O'Hare","Chicago",41.9742,-87.9073],["VIDP","Delhi","Delhi",28.5562,77.1],["VHHH","Hong Kong","Hong Kong",22.308,113.9185],["YSSY","Sydney","Sydney",-33.9399,151.1753],["ZBAA","Beijing Capital","Beijing",40.0799,116.6031],["ZSPD","Shanghai Pudong","Shanghai",31.1443,121.8083],["OTHH","Doha Hamad","Doha",25.2731,51.6081],["LEBL","Barcelona","Barcelona",41.2974,2.0833],["LOWW","Vienna","Vienna",48.1103,16.5697],["LSZH","Zurich","Zurich",47.4581,8.5555],["EGKK","London Gatwick","London",51.1537,-.1821],["HECA","Cairo","Cairo",30.1219,31.4056],["FAOR","Johannesburg","Johannesburg",-26.1367,28.2411],["SAEZ","Buenos Aires Ezeiza","Buenos Aires",-34.8222,-58.5358],["MMMX","Mexico City","Mexico City",19.4361,-99.0719],["SBGR","São Paulo Guarulhos","São Paulo",-23.4356,-46.4731],["NZAA","Auckland","Auckland",-37.0082,174.785],["RJAA","Tokyo Narita","Tokyo",35.772,140.3929],["RKSI","Seoul Incheon","Seoul",37.4602,126.4407],["RCTP","Taipei Taoyuan","Taipei",25.0797,121.2342],["VTBS","Bangkok Suvarnabhumi","Bangkok",13.69,100.7501],["WMKK","Kuala Lumpur","Kuala Lumpur",2.7456,101.7099],["FALE","Cape Town","Cape Town",-33.9715,18.6021],["DNMM","Lagos","Lagos",6.5774,3.3212],["GMMN","Casablanca","Casablanca",33.3675,-7.5899],["OMAA","Abu Dhabi","Abu Dhabi",24.433,54.6511],["OERK","Riyadh","Riyadh",24.9576,46.6988],["LTFM","Istanbul Airport","Istanbul",41.2753,28.7519],["EGPH","Edinburgh","Edinburgh",55.95,-3.3725],["EIDW","Dublin","Dublin",53.4213,-6.27],["EKCH","Copenhagen","Copenhagen",55.618,12.656],["ESSA","Stockholm Arlanda","Stockholm",59.6519,17.9186],["EFHK","Helsinki","Helsinki",60.3172,24.9633],["LPPT","Lisbon","Lisbon",38.7742,-9.1342],["EDDM","Munich","Munich",48.3538,11.7861],["EBBR","Brussels","Brussels",50.901,4.4844],["LTFJ","Istanbul Sabiha","Istanbul",40.8986,29.3092],["UUEE","Moscow Sheremetyevo","Moscow",55.9726,37.4146],["VIDP","Delhi Indira Gandhi","Delhi",28.5562,77.1],["VABB","Mumbai","Mumbai",19.0896,72.8656],["OTHH","Hamad International","Doha",25.2731,51.6081],["OMAA","Zayed International","Abu Dhabi",24.433,54.6511],["KSEA","Seattle Tacoma","Seattle",47.4502,-122.3088],["KBOS","Boston Logan","Boston",42.3656,-71.0096],["KMIA","Miami","Miami",25.7959,-80.287],["EGCC","Manchester","Manchester",53.3537,-2.275],["LFML","Marseille","Marseille",43.4393,5.2214],["LIMC","Milan Malpensa","Milan",45.6306,8.7281],["LPPR","Porto","Porto",41.2481,-8.6814],["FACT","Cape Town","Cape Town",-33.9715,18.6021]
+];
+const $=id=>document.getElementById(id);if(!window.L){$("map").textContent="Map library unavailable. Check internet connection and reload.";throw Error("Leaflet missing")}
+const map=L.map("map",{worldCopyJump:true}).setView([25,15],2),layers={
+street:L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}),
+dark:L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{maxZoom:19,attribution:"© CARTO"}),
+sat:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:"Tiles © Esri"}),
+terrain:L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17,attribution:"© OpenTopoMap"})
+};let layerNow="street";layers.street.addTo(map);L.control.scale({imperial:false}).addTo(map);
+document.querySelectorAll("[data-layer]").forEach(b=>b.onclick=()=>{map.removeLayer(layers[layerNow]);layerNow=b.dataset.layer;layers[layerNow].addTo(map);document.querySelectorAll("[data-layer]").forEach(x=>x.classList.toggle("active",x===b))});
+const airportsLayer=L.layerGroup().addTo(map),flightsLayer=L.layerGroup().addTo(map);
+const airportMarkers=new Map();
+A.forEach(a=>{if(airportMarkers.has(a[0]))return;let marker=L.circleMarker([a[3],a[4]],{radius:4,color:"#4ed7f4",weight:1,fillColor:"#087fa2",fillOpacity:.9}).bindPopup(`<b>${a[1]}</b><br>${a[0]} · ${a[2]}`).addTo(airportsLayer);airportMarkers.set(a[0],marker)});
+function addAirportOptions(){let unique=[...new Map(A.map(a=>[a[0],a])).values()].sort((x,y)=>x[1].localeCompare(y[1]));["origin","destination"].forEach(id=>unique.forEach(a=>$(id).add(new Option(`${a[1]} · ${a[0]}`,a[0]))));$("origin").value="EDDF";$("destination").value="LLBG"}addAirportOptions();
+Object.keys(FLEETS).forEach(n=>$("airline").add(new Option(n,n)));function fleet(){ $("aircraft").innerHTML="";FLEETS[$("airline").value].forEach(x=>$("aircraft").add(new Option(x,x)));$("fleetNote").textContent=$("airline").value==="EL AL"?"EL AL aircraft list is configured as Boeing-only. Confirm current active subfleets before treating it as definitive.":"Illustrative carrier fleet catalogue; verify active fleet and subfleet before claiming operational accuracy."}$("airline").onchange=fleet;fleet();
+let flights=[],paused=false,speed=1,last=performance.now();function ap(c){return A.find(a=>a[0]===c)}function point(a,b,t){return [a[3]+(b[3]-a[3])*t,a[4]+(b[4]-a[4])*t]}
+function makeFlight(from,to,airline,aircraft,weather,duration){let a=ap(from),b=ap(to);if(!a||!b||from===to)return;let call=airline.replace(/[^A-Z]/gi,"").slice(0,3).toUpperCase()+Math.floor(100+Math.random()*899),mid=[(a[3]+b[3])/2+((b[4]-a[4])>=0?4:-4),(a[4]+b[4])/2],f={call,from,to,airline,aircraft,weather,duration,p:0,a,b,mid};f.line=L.polyline([[a[3],a[4]],mid,[b[3],b[4]]],{color:"#35c8ec",weight:2,dashArray:"6 7"}).addTo(flightsLayer);f.marker=L.marker([a[3],a[4]],{icon:L.divIcon({className:"",html:"<span class='planeIcon'>✈</span>",iconSize:[24,24],iconAnchor:[12,12]})}).addTo(flightsLayer).bindPopup(`<b>${call}</b><br>${airline} · ${aircraft}<br>${from} → ${to}<br>SIMULATED`);flights.push(f);render();map.fitBounds(L.latLngBounds([[a[3],a[4]],mid,[b[3],b[4]]]).pad(.3))}
+$("createFlight").onclick=()=>{if($("origin").value===$("destination").value){$("toast").textContent="Choose different departure and destination airports.";return}makeFlight($("origin").value,$("destination").value,$("airline").value,$("aircraft").value,$("weather").value,Number($("duration").value));$("mWind").textContent=$("weather").value;$("toast").textContent="Flight created. Its aircraft is now moving on the simulation map."};
+$("demo").onclick=()=>{let sample=[["EGLL","OMDB","Emirates","Airbus A380-800"],["LFPG","LLBG","EL AL","Boeing 787-9"],["EDDF","KJFK","Lufthansa","Airbus A350-900"],["OMDB","WSSS","Emirates","Boeing 777-300ER"],["EHAM","JFK","KLM","Boeing 787-10"]];let s=sample[Math.floor(Math.random()*4)];makeFlight(s[0],s[1],s[2],s[3],$("weather").value,300);$("toast").textContent="Sample traffic generated."};
+$("clear").onclick=()=>{flightsLayer.clearLayers();flights=[];render();$("toast").textContent="Traffic cleared."};$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"▶ Resume":"Ⅱ Pause"};$("speed").onclick=()=>{speed=speed===1?2:speed===2?4:1;$("speed").textContent=`Speed ${speed}×`};
+function phase(f){if(f.p<.15)return"Climb";if(f.p<.82)return"Cruise";if(f.p<.97)return"Approach";return f.p<1?"Landing":"Arrived"}
+function render(){ $("mFlights").textContent=flights.length;$("mAirborne").textContent=flights.filter(f=>f.p<1).length;$("mArrived").textContent=flights.filter(f=>f.p>=1).length;$("mAirports").textContent=airportMarkers.size;$("flightRows").innerHTML=flights.length?flights.map(f=>`<tr data-call="${f.call}"><td>${f.call}</td><td>${f.airline}</td><td>${f.aircraft}</td><td>${f.from} → ${f.to}</td><td class="status">${phase(f)}</td><td>${Math.round(f.p*100)}%</td></tr>`).join(""):'<tr><td colspan="6">No simulated flights yet.</td></tr>';$("atcSummary").textContent=`${flights.length} total flights · ${flights.filter(f=>f.p<1).length} airborne · ${flights.filter(f=>f.p>=1).length} arrived.`;$("atcQueue").textContent=flights.length?flights.map(f=>`${f.call}: ${phase(f)} to ${f.to}`).join(" · "):"No flights in queue."}
+document.addEventListener("click",e=>{let row=e.target.closest("tr[data-call]");if(row){let f=flights.find(x=>x.call===row.dataset.call);if(f){map.fitBounds(L.latLngBounds([[f.a[3],f.a[4]],[f.b[3],f.b[4]]]).pad(.35));f.marker.openPopup()}}});
+function tick(now){let dt=Math.min((now-last)/1000,.5);last=now;if(!paused){flights.forEach(f=>{if(f.p<1){f.p=Math.min(1,f.p+dt*speed/f.duration);let pos=f.p<.5?point(f.a,{3:f.mid[0],4:f.mid[1]},f.p*2):[f.mid[0]+(f.b[3]-f.mid[0])*(f.p-.5)*2,f.mid[1]+(f.b[4]-f.mid[1])*(f.p-.5)*2];f.marker.setLatLng(pos)}});render()}requestAnimationFrame(tick)}requestAnimationFrame(tick);
+function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("show",p.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="mapPage")setTimeout(()=>map.invalidateSize(),100)}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));showPage("mapPage");
+function airportCardList(q=""){let filtered=A.filter(a=>a.join(" ").toLowerCase().includes(q.toLowerCase()));$("airportList").innerHTML=filtered.map(a=>`<div class="airport-item" data-code="${a[0]}"><b>${a[1]}</b><small>${a[0]} · ${a[2]}</small></div>`).join("")||"<p>No matching airports.</p>";document.querySelectorAll(".airport-item").forEach(el=>el.onclick=()=>{let a=ap(el.dataset.code);showPage("mapPage");map.setView([a[3],a[4]],8);airportMarkers.get(a[0])?.openPopup()})}
+airportCardList();$("airportSearch2").oninput=e=>airportCardList(e.target.value);$("searchAirport").onclick=()=>{let q=$("airportSearch").value.toLowerCase(),a=A.find(x=>x.join(" ").toLowerCase().includes(q));if(a){showPage("mapPage");map.setView([a[3],a[4]],8);airportMarkers.get(a[0])?.openPopup();$("toast").textContent=`Located ${a[1]} (${a[0]}).`}else $("toast").textContent="Airport not found in the local catalogue."};
+const wx=[["Clear","☀","Clear simulated conditions and good visibility."],["Scattered clouds","⛅","Some cloud cover in the fictional scenario."],["Overcast","☁","Overcast simulated sky."],["Rain showers","🌧","Rain preset for the scenario."],["Strong westerly wind","💨","Fictional strong wind from the west."],["Strong easterly wind","🌬","Fictional strong wind from the east."]];$("weatherCards").innerHTML=wx.map(w=>`<div class="card"><h3>${w[1]} ${w[0]}</h3><p>${w[2]}</p></div>`).join("");
 </script></body></html>
