@@ -170,6 +170,28 @@ function bearing(p1,p2){let a=radians(p1[0]),b=radians(p2[0]),dl=radians(p2[1]-p
 function distance(a,b){let R=6371,p1=radians(a.lat),p2=radians(b.lat),dp=p2-p1,dl=radians(b.lon-a.lon);return 2*R*Math.asin(Math.sqrt(Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2))}
 let flights=[],paused=false,speed=1,last=performance.now(),selected=null;
 function makeFlight(from,to,airline,aircraft,weather,duration){let a=airports.find(x=>x.icao===from),b=airports.find(x=>x.icao===to);if(!a||!b||from===to)return;let windDir=weather.includes("easterly")?90:weather.includes("westerly")?270:270,approach=makeApproach(b,windDir);let enroute=greatCircle(a,b,150);if(approach){let join=approach.points[0],near=0,best=1e9;enroute.forEach((pt,i)=>{let d=Math.hypot((pt[0]-join[0])*111,(pt[1]-join[1])*85);if(d<best){best=d;near=i}});enroute=enroute.slice(0,Math.max(2,near+1));enroute=enroute.concat(approach.points)}let route=enroute,call=airline.replace(/[^A-Z]/gi,"").slice(0,3).toUpperCase()+Math.floor(100+Math.random()*899),f={call,from,to,airline,aircraft,weather,duration,a,b,route,p:0,km:distance(a,b),line:null,passed:null,marker:null,approach,windDir};f.line=L.polyline(route,{color:"#4bd5f2",weight:3,opacity:.8,smoothFactor:1}).addTo(flightLayer);f.passed=L.polyline([],{color:"#ffcf70",weight:4,opacity:.95}).addTo(flightLayer);f.marker=L.marker(route[0],{icon:L.divIcon({className:"",html:'<span class="plane" style="transform:rotate(0deg)">✈</span>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(flightLayer);f.marker.on("click",()=>selectFlight(f));f.marker.bindTooltip(`${call} · ${from} → ${to}`);if(approach){f.approachLine=L.polyline(approach.points,{color:"#ffbd59",weight:2,dashArray:"5 7",opacity:.85}).addTo(flightLayer)}flights.push(f);selectFlight(f);render();map.fitBounds(f.line.getBounds().pad(.18))}
+
+// V7 FIX: wire the Create Flight button explicitly and validate selections.
+$("create").addEventListener("click",()=>{
+ const from=$("origin").value, to=$("destination").value;
+ const airline=$("airline").value, aircraft=$("aircraft").value;
+ const weatherPreset=$("weather").value, duration=Number($("duration").value);
+ const toast=$("toast");
+ if(!from||!to){toast.textContent="Please select a departure and destination airport.";return;}
+ if(from===to){toast.textContent="Departure and destination must be different airports.";return;}
+ if(!airline||!aircraft){toast.textContent="Please select an airline and aircraft.";return;}
+ const a=airports.find(x=>x.icao===from), b=airports.find(x=>x.icao===to);
+ if(!a||!b){toast.textContent="Airport data is still loading. Please wait a moment and try again.";return;}
+ const before=flights.length;
+ makeFlight(from,to,airline,aircraft,weatherPreset,duration);
+ if(flights.length>before){
+   toast.textContent=`Flight created: ${from} → ${to}. Click the aircraft marker for its details.`;
+   showPage("mapPage");
+ }else{
+   toast.textContent="The flight could not be created. Check the airport selections.";
+ }
+});
+
 function phase(f){return f.p<.12?"Climb":f.p<.82?"Cruise":f.p<.96?"Descent":f.p<1?"Approach":"Arrived"}
 function speedFor(f){let p=f.p,wide=/A380|747|777|787|A330|A340|A350/.test(f.aircraft);if(p<.12)return Math.round(155+p*700);if(p<.78)return wide?485:445;if(p<.9)return 330;if(p<.98)return 175;return 135}
 function altitudeFor(f){let p=f.p;if(p<.12)return Math.round(1200+p*290000);if(p<.78)return 35000;if(p<.9)return Math.round(35000-(p-.78)/.12*23000);if(p<.98)return Math.round(12000-(p-.9)/.08*10500);return Math.max(0,Math.round(1500-(p-.98)/.02*1500))}
